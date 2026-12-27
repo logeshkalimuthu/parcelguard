@@ -1,0 +1,8 @@
+# kind loads this tag directly. Use immutable ECR digests for AWS.
+image: parcelguard:ci
+verifier: parcelguard:ci
+revision: blue
+fault: ""
+autoscale: true
+monitor: false
+networkPolicy: true

@@ -1,0 +1,21 @@
+{{- if .Values.networkPolicy }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-isolation
+spec:
+  podSelector:
+    matchLabels: {app: quote}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: tariff-check}
+        - podSelector:
+            matchLabels: {app: quote-load}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+      ports:
+        - {port: 8080, protocol: TCP}
+  egress: []
+{{- end }}

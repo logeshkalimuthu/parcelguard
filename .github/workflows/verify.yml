@@ -1,0 +1,61 @@
+name: Verify delivery
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with: {go-version: '1.27.5'}
+      - run: |
+          go mod verify
+          go vet ./...
+          go test -race -coverpkg=./... ./...
+          helm lint deploy/chart
+          helm template parcelguard deploy/chart --set monitor=true > /tmp/rendered.yaml
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        if: hashFiles('infra/*.tf') != ''
+        with: {terraform_version: '1.17.3'}
+      - if: hashFiles('infra/*.tf') != ''
+        run: |
+          terraform -chdir=infra fmt -check
+          terraform -chdir=infra init -backend=false
+          terraform -chdir=infra validate
+          terraform -chdir=infra test
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    if: github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {persist-credentials: false}
+      - name: Build and smoke test
+        run: |
+          docker build --build-arg VERSION="$GITHUB_SHA" -t parcelguard:ci .
+          docker run -d --name quote -p 127.0.0.1:8080:8080 --read-only --cap-drop ALL parcelguard:ci
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8080/readyz
+          docker exec quote /parcelguard verify http://127.0.0.1:8080 active
+          docker rm -f quote
+      - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567
+        with: {version: v0.77.0}
+      - run: trivy image --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 --no-progress parcelguard:ci
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376
+        with:
+          cluster_name: parcelguard
+          version: v0.33.0
+          node_image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
+      - run: kind load docker-image parcelguard:ci --name parcelguard
+      - name: Test sync, promotion, rollback, recovery and HPA
+        run: bash scripts/cluster-test.sh

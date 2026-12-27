@@ -1,0 +1,38 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: tariff-check
+spec:
+  args:
+    - name: target
+    - name: phase
+  metrics:
+    - name: tariff-contract
+      count: 1
+      failureLimit: 0
+      initialDelay: 8s
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: 90
+            ttlSecondsAfterFinished: 600
+            template:
+              metadata:
+                labels: {app: tariff-check}
+              spec:
+                automountServiceAccountToken: false
+                serviceAccountName: quote
+                restartPolicy: Never
+                containers:
+                  - name: check
+                    image: {{ .Values.verifier | quote }}
+                    imagePullPolicy: IfNotPresent
+                    args:
+                      - verify
+                      - 'http://{{ "{{args.target}}" }}'
+                      - '{{ "{{args.phase}}" }}'
+                    securityContext: {{ include "locked" . | nindent 22 }}
+                    resources:
+                      requests: {cpu: 25m, memory: 24Mi}
+                      limits: {cpu: 250m, memory: 96Mi}

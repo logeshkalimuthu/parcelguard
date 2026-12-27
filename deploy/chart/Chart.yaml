@@ -1,0 +1,6 @@
+apiVersion: v2
+name: parcelguard
+description: Blue-green shipping quotes with independent tariff checks
+type: application
+version: 1.0.0
+appVersion: 1.0.0

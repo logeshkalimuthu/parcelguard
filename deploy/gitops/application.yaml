@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: shipping
+  namespace: argocd
+spec:
+  sourceRepos: ["https://github.com/logeshkalimuthu/parcelguard.git"]
+  destinations:
+    - namespace: shipping
+      server: https://kubernetes.default.svc
+  namespaceResourceWhitelist:
+    - {group: "", kind: ServiceAccount}
+    - {group: "", kind: Service}
+    - {group: argoproj.io, kind: Rollout}
+    - {group: argoproj.io, kind: AnalysisTemplate}
+    - {group: autoscaling, kind: HorizontalPodAutoscaler}
+    - {group: policy, kind: PodDisruptionBudget}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: monitoring.coreos.com, kind: PodMonitor}
+    - {group: monitoring.coreos.com, kind: PrometheusRule}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: parcelguard
+  namespace: argocd
+spec:
+  project: shipping
+  source:
+    repoURL: https://github.com/logeshkalimuthu/parcelguard.git
+    targetRevision: main
+    path: deploy/chart
+    helm:
+      releaseName: parcelguard
+      valueFiles: [values.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: shipping
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [RespectIgnoreDifferences=true]
+    retry:
+      limit: 4
+      backoff: {duration: 5s, factor: 2, maxDuration: 1m}
+  ignoreDifferences:
+    - group: argoproj.io
+      kind: Rollout
+      jsonPointers: [/spec/replicas]
+    - group: ""
+      kind: Service
+      jsonPointers: [/spec/selector/rollouts-pod-template-hash]
