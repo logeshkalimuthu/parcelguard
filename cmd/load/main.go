@@ -29,12 +29,15 @@ func main() {
 	var mu sync.Mutex
 	var times []time.Duration
 	failed := 0
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.MaxIdleConnsPerHost = *workers
+	defer transport.CloseIdleConnections()
+	c := &http.Client{Timeout: 2 * time.Second, Transport: transport}
 	start := time.Now()
 	for i := 0; i < *workers; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			c := &http.Client{Timeout: 2 * time.Second}
 			for ctx.Err() == nil {
 				t := time.Now()
 				r, err := c.Post(*url+"/api/quote", "application/json", strings.NewReader(`{"to":"BLR","service":"standard","grams":500}`))

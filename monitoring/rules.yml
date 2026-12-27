@@ -1,0 +1,21 @@
+groups:
+  - name: quote-slo
+    rules:
+      - alert: ParcelGuardUnavailable
+        expr: absent(up{job="parcelguard"} == 1)
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: No healthy ParcelGuard scrape targets for one minute
+      - alert: ParcelGuardErrors
+        expr: sum(rate(parcel_quotes_total{outcome="error"}[5m])) / clamp_min(sum(rate(parcel_quotes_total{outcome!="invalid"}[5m])), 0.001) > 0.01
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: More than one percent of valid quotes failed
+      - alert: ParcelGuardSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(parcel_quote_seconds_bucket[5m]))) > 0.75
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: Quote p95 has exceeded 750 ms

@@ -1,0 +1,29 @@
+# kube-prometheus-stack release name must be metrics (PodMonitor labels).
+grafana:
+  enabled: true
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  additionalDataSources:
+    - name: Shipping logs
+      uid: shipping-logs
+      type: loki
+      url: http://logs.monitoring.svc:3100
+      access: proxy
+  sidecar:
+    dashboards:
+      enabled: true
+      searchNamespace: monitoring
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    resources:
+      requests: {cpu: 150m, memory: 512Mi}
+      limits: {cpu: "1", memory: 1536Mi}
+alertmanager:
+  enabled: true
+# Managed EKS hides these control-plane endpoints.
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeEtcd: {enabled: false}

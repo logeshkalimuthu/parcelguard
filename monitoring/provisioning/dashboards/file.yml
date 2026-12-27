@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: ParcelGuard
+    type: file
+    disableDeletion: true
+    options:
+      path: $PG_DASHBOARDS

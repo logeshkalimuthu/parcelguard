@@ -59,3 +59,5 @@ jobs:
       - run: kind load docker-image parcelguard:ci --name parcelguard
       - name: Test sync, promotion, rollback, recovery and HPA
         run: bash scripts/cluster-test.sh
+      - name: Check metrics, dashboard installation and log ingestion
+        run: bash scripts/telemetry-test.sh

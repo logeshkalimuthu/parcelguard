@@ -1,0 +1,27 @@
+rule_files: [rules.yml]
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'up{job="parcelguard"}'
+        values: '0x8'
+    alert_rule_test:
+      - eval_time: 75s
+        alertname: ParcelGuardUnavailable
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: No healthy ParcelGuard scrape targets for one minute
+  - interval: 15s
+    input_series:
+      - series: 'parcel_quotes_total{outcome="error"}'
+        values: '0+2x30'
+      - series: 'parcel_quotes_total{outcome="ok"}'
+        values: '0+98x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ParcelGuardErrors
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: More than one percent of valid quotes failed
