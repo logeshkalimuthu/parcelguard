@@ -28,6 +28,8 @@ spec:
                   - name: check
                     image: {{ .Values.verifier | quote }}
                     imagePullPolicy: IfNotPresent
+                    env:
+                      - {name: EXPECTED_RELEASE, value: {{ .Values.revision | quote }}}
                     args:
                       - verify
                       - 'http://{{ "{{args.target}}" }}'

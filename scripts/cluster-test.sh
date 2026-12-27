@@ -29,6 +29,7 @@ old=$(hash quote)
 test -n "$old"
 change green clean
 for i in {1..90}; do
+  if [[ "$(k get rollout quote -o jsonpath='{.status.phase}')" == Degraded ]]; then false; fi
   if [[ "$(hash quote)" != "$old" && "$(k get rollout quote -o jsonpath='{.status.phase}')" == Healthy ]];then break;fi
   sleep 2
 done

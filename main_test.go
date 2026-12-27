@@ -25,6 +25,11 @@ func TestRehearsal(t *testing.T) {
 	}
 }
 func TestProbeFailsClosed(t *testing.T) {
+	good := httptest.NewServer(newApp("blue", "", false).routes())
+	defer good.Close()
+	if _, ok := gate.CheckRevision(good.URL, "preview", "green"); ok {
+		t.Fatal("wrong revision passed")
+	}
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("oops")) }))
 	if _, ok := gate.Check(s.URL, "preview"); ok {
 		t.Fatal("invalid JSON passed")

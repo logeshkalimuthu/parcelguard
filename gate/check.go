@@ -31,8 +31,23 @@ var cases = []fixture{
 }
 
 func Check(url, phase string) ([]Result, bool) {
+	return CheckRevision(url, phase, "")
+}
+
+func CheckRevision(url, phase, revision string) ([]Result, bool) {
 	client := &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	defer client.CloseIdleConnections()
+	// DNS and connection establishment have their own bounded readiness gate.
+	// Reuse that connection for the independent quote latency checks.
+	start := time.Now()
+	ready, err := client.Get(url + "/readyz")
+	if err == nil {
+		_, err = io.Copy(io.Discard, io.LimitReader(ready.Body, 4096))
+		ready.Body.Close()
+	}
+	if err != nil || ready.StatusCode != http.StatusOK || (revision != "" && ready.Header.Get("X-Parcel-Release") != revision) {
+		return []Result{{Name: "Readiness", Detail: "Unreachable, draining or wrong revision", Millis: float64(time.Since(start).Microseconds()) / 1000}}, false
+	}
 	n := len(cases)
 	if phase == "preview" {
 		n--
@@ -52,6 +67,10 @@ func Check(url, phase string) ([]Result, bool) {
 			resp.Body.Close()
 			r.Detail = fmt.Sprintf("HTTP %d · expected %d paise / %dd, got %d / %dd", resp.StatusCode, c.total, c.days, got.Total, got.Days)
 			r.Pass = err == nil && resp.StatusCode == 200 && got.Total == c.total && got.Days == c.days
+			if revision != "" && resp.Header.Get("X-Parcel-Release") != revision {
+				r.Pass = false
+				r.Detail = "Wrong release"
+			}
 		}
 		elapsed := time.Since(start)
 		r.Millis = float64(elapsed.Microseconds()) / 1000

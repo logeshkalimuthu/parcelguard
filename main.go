@@ -207,7 +207,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "verify URL preview|active")
 			os.Exit(2)
 		}
-		results, ok := gate.Check(os.Args[2], os.Args[3])
+		results, ok := gate.CheckRevision(os.Args[2], os.Args[3], os.Getenv("EXPECTED_RELEASE"))
 		_ = json.NewEncoder(os.Stdout).Encode(results)
 		if !ok {
 			os.Exit(1)
