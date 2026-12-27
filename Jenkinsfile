@@ -25,9 +25,9 @@ pipeline {
       steps {
         script {
           if (isUnix()) {
-            sh 'go mod verify && go vet ./... && go test -coverpkg=./... ./... && go build -trimpath -o parcelguard .'
+            sh 'python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt && .venv/bin/python -m pip check && .venv/bin/python -m unittest -v && .venv/bin/python build_demo.py'
           } else {
-            bat 'go mod verify && go vet ./... && go test -coverpkg=./... ./... && go build -trimpath -o parcelguard.exe .'
+            bat 'uv venv --allow-existing .venv --python 3.14 && uv pip install --python .venv/Scripts/python.exe -r requirements.txt && uv pip check --python .venv/Scripts/python.exe && .venv/Scripts/python.exe -m unittest -v && .venv/Scripts/python.exe build_demo.py'
           }
         }
       }
@@ -36,9 +36,9 @@ pipeline {
       steps {
         script {
           if (isUnix()) {
-            sh 'helm lint deploy/chart && gitleaks git --redact --no-banner && govulncheck ./...'
+            sh 'helm lint deploy/chart && gitleaks git --redact --no-banner && pip-audit -r requirements.txt --no-deps --disable-pip'
           } else {
-            bat 'helm lint deploy/chart && gitleaks git --redact --no-banner && govulncheck ./...'
+            bat 'helm lint deploy/chart && gitleaks git --redact --no-banner && pip-audit -r requirements.txt --no-deps --disable-pip'
           }
           if (fileExists('infra/main.tf')) {
             def check = 'terraform -chdir=infra init -backend=false -input=false && terraform -chdir=infra validate && terraform -chdir=infra test'

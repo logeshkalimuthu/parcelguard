@@ -1,4 +1,7 @@
 .tools/
+.venv/
+.ruff_cache/
+*.pyc
 tmp/
 dist/
 bin/

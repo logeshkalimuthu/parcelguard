@@ -17,12 +17,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {persist-credentials: false}
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
-        with: {go-version: '1.27.5'}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with: {python-version: '3.14'}
       - run: |
-          go mod verify
-          go vet ./...
-          go test -race -coverpkg=./... ./...
+          python -m pip install -r requirements.txt
+          python -m pip check
+          python -m unittest -v
+          python build_demo.py
           helm lint deploy/chart
           helm template parcelguard deploy/chart --set monitor=true > /tmp/rendered.yaml
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
@@ -46,7 +47,7 @@ jobs:
           docker build --build-arg VERSION="$GITHUB_SHA" -t parcelguard:ci .
           docker run -d --name quote -p 127.0.0.1:8080:8080 --read-only --cap-drop ALL parcelguard:ci
           curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8080/readyz
-          docker exec quote /parcelguard verify http://127.0.0.1:8080 active
+          docker exec quote python verify.py http://127.0.0.1:8080 active
           docker rm -f quote
       - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567
         with: {version: v0.77.0}

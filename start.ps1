@@ -3,7 +3,7 @@ param([switch]$Monitoring,[switch]$VerifyOnly)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Force .tools,bin,tmp | Out-Null
-$env:Path="$PWD\.tools\go\bin;$PWD\.tools\bin;$PWD\.tools\prometheus-3.17.0.windows-amd64;$env:Path"
+$env:Path="$PWD\.tools\bin;$PWD\.tools\prometheus-3.17.0.windows-amd64;$env:Path"
 function Install-ParcelArchive([string]$Name,[string]$Url,[string]$Digest) {
     $zip=".tools\$Name.zip"
     if (!(Test-Path $zip) -or (Get-FileHash $zip).Hash -ne $Digest) {
@@ -14,12 +14,18 @@ function Install-ParcelArchive([string]$Name,[string]$Url,[string]$Digest) {
     tar.exe -xf $zip -C .tools
     if ($LASTEXITCODE) {throw "Unpacking failed for $Name"}
 }
-if (!(Get-Command go -ErrorAction SilentlyContinue)){
-    Install-ParcelArchive go 'https://go.dev/dl/go1.27.5.windows-amd64.zip' 'd32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847'
+$python = "$PWD\.venv\Scripts\python.exe"
+if (Get-Command uv -ErrorAction SilentlyContinue) {
+    if (!(Test-Path $python)) {uv venv .venv --python 3.14}
+    uv pip install --python $python -r requirements.txt
+} else {
+    if (!(Test-Path $python)) {python -m venv .venv}
+    & $python -m pip install -r requirements.txt
 }
-go version
-go test ./...
-if ($LASTEXITCODE) {throw 'Go tests failed'}
+if ($LASTEXITCODE) {throw 'Python dependency installation failed'}
+& $python --version
+& $python -m unittest
+if ($LASTEXITCODE) {throw 'Python tests failed'}
 if ($Monitoring) {
     if (!(Get-Command prometheus -ErrorAction SilentlyContinue)){
         Install-ParcelArchive prom 'https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.windows-amd64.zip' '855e5b8faef5b332da9ee49dd18cb14eaa8e215cdccf0a7e54c3f24cec39f3d9'
@@ -37,10 +43,9 @@ function Test-ParcelEndpoint([string]$Url,[string]$Match){
     try {return (Invoke-WebRequest $Url -UseBasicParsing -TimeoutSec 2).Content -match $Match}
     catch {return $false}
 }
-if (!(Test-ParcelEndpoint 'http://127.0.0.1:8080/api/info' '"release"')){
-    go build -trimpath -o bin/parcelguard.exe .
-    if ($LASTEXITCODE) {throw 'Build failed'}
-    Start-Process -FilePath "$PWD\bin\parcelguard.exe" -WindowStyle Hidden -RedirectStandardOutput tmp/quotes.log -RedirectStandardError tmp/quotes.err
+if (!(Test-ParcelEndpoint 'http://127.0.0.1:8080/api/info' '"python"')){
+    $server = Start-Process -FilePath $python -ArgumentList 'app.py' -WindowStyle Hidden -PassThru -RedirectStandardOutput tmp/quotes.log -RedirectStandardError tmp/quotes.err
+    $server.Id | Set-Content tmp/python.pid
 }
 if ($Monitoring){
     if (!(Test-ParcelEndpoint 'http://127.0.0.1:9090/-/ready' 'Ready')){
@@ -57,7 +62,8 @@ function Wait-ParcelEndpoint([string]$Url,[string]$Match){
     }
     throw "Service unavailable at $Url. Inspect tmp logs."
 }
-Wait-ParcelEndpoint 'http://127.0.0.1:8080/' 'ParcelGuard'
+Wait-ParcelEndpoint 'http://127.0.0.1:8080/api/info' '"python"'
+Write-Output 'Shipping desk http://127.0.0.1:8080/'
 if ($Monitoring){
     Wait-ParcelEndpoint 'http://127.0.0.1:9090/-/ready' 'Ready'
     Wait-ParcelEndpoint 'http://127.0.0.1:3030/api/dashboards/uid/parcelguard' 'ParcelGuard'

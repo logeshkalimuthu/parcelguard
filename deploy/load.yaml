@@ -15,7 +15,7 @@ spec:
         - name: load
           image: parcelguard:ci
           imagePullPolicy: Never
-          command: ["/load", "-url", "http://quote", "-workers", "4", "-duration", "105s"]
+          command: ["python", "load_test.py", "--url", "http://quote", "--workers", "4", "--duration", "105"]
           resources:
             requests: {cpu: 100m, memory: 32Mi}
             limits: {cpu: 500m, memory: 128Mi}

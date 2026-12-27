@@ -2,7 +2,7 @@ name: Browser demo
 on:
   push:
     branches: [main]
-    paths: ['web/**','pricing/**','cmd/browser/**','scripts/pages.sh','.github/workflows/pages.yml']
+    paths: ['web/**','pricing.py','build_demo.py','.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,9 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with: {persist-credentials: false}
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
-        with: {go-version: '1.27.5'}
-      - run: go test ./pricing && bash scripts/pages.sh
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with: {python-version: '3.14'}
+      - run: python -m unittest test_pricing && python build_demo.py
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with: {path: dist}
       - id: publish

@@ -1,17 +1,11 @@
-FROM golang:1.27.5-alpine AS builder
-WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download && go mod verify
-COPY . .
+FROM python:3.14-alpine
 ARG VERSION=dev
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /parcelguard .
-
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /load ./cmd/load
-
-FROM scratch
-COPY --from=builder /load /load
-COPY --from=builder /parcelguard /parcelguard
+ENV RELEASE=$VERSION HOST=0.0.0.0 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY requirements.txt .
+RUN apk upgrade --no-cache && python -m pip install --no-cache-dir --disable-pip-version-check -r requirements.txt && python -m pip check
+COPY app.py pricing.py lab.py verify.py load_test.py ./
+COPY web/ web/
 USER 65532:65532
-ENV LISTEN=:8080
 EXPOSE 8080
-ENTRYPOINT ["/parcelguard"]
+ENTRYPOINT ["python", "app.py"]

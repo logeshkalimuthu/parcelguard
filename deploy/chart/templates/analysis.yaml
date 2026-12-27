@@ -30,8 +30,9 @@ spec:
                     imagePullPolicy: IfNotPresent
                     env:
                       - {name: EXPECTED_RELEASE, value: {{ .Values.revision | quote }}}
+                    command: ["python"]
                     args:
-                      - verify
+                      - verify.py
                       - 'http://{{ "{{args.target}}" }}'
                       - '{{ "{{args.phase}}" }}'
                     securityContext: {{ include "locked" . | nindent 22 }}

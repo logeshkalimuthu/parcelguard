@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $env:PG_SOURCE = "$PWD"
 $env:JENKINS_HOME = "$PWD\.tools\controller"
-$env:Path = "$PWD\.tools\bin;$PWD\.tools\go\bin;$PWD\.tools\windows-amd64;$HOME\go\bin;$env:Path"
+$env:Path = "$PWD\.tools\bin;$PWD\.tools\windows-amd64;$HOME\.local\bin;$env:Path"
 $init = Join-Path $env:JENKINS_HOME 'init.groovy.d'
 New-Item -ItemType Directory $init -Force | Out-Null
 Copy-Item jenkins/init.groovy "$init/parcelguard.groovy" -Force

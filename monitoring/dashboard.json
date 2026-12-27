@@ -265,7 +265,7 @@
       }
     },
     {
-      "title": "Go routines per instance",
+      "title": "Python threads per instance",
       "id": 7,
       "type": "timeseries",
       "datasource": {
@@ -280,7 +280,7 @@
       },
       "targets": [
         {
-          "expr": "go_goroutines{job=\"parcelguard\"}",
+          "expr": "parcel_python_threads{job=\"parcelguard\"}",
           "refId": "A",
           "legendFormat": "{{instance}}",
           "instant": false,

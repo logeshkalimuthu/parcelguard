@@ -2,7 +2,8 @@
 const $ = id => document.getElementById(id);
 const money = paise => (paise / 100).toLocaleString('en-IN', {style:'currency', currency:'INR'});
 const text = (id, value) => { $(id).textContent = value; };
-const offline = typeof Go === 'function';
+const offline = document.body.dataset.demo === 'python';
+let rates;
 let lab = false, seq = 0;
 async function api(path, body){
   const response = await fetch('api/'+path, body ? {
@@ -42,7 +43,7 @@ async function calculate(){
   highlight();
   const parcel = {to:$('to').value,grams:Math.round(Number($('weight').value)*1000),service:$('rates').elements.speed.value};
   try{
-    const q = offline ? JSON.parse(window.parcelPrice(JSON.stringify(parcel))) : await api('quote',parcel);
+    const q = offline ? rates[parcel.to][parcel.service][Math.ceil(parcel.grams / 500) - 1] : await api('quote',parcel);
     if(request!==seq) return;
     if(!q) throw Error('Invalid parcel details');
     for(const [id,key] of [['base','base'],['cost','weight'],['extra','express'],['tax','tax'],['total','total']]){
@@ -69,6 +70,7 @@ function explain(){
     clean:'All five quotes should match. The candidate should stay active.',
     heavy:'Only express parcels over 20 kg cost ₹10 too much. The preview misses it. The final check should trigger a rollback.',
     overcharge:'Every quote costs ₹10 too much. The preview should block promotion.',
+    outage:'The candidate returns HTTP 503. The preview should block the release.',
     slow:'Each quote takes at least 850 ms. The preview should exceed its 750 ms limit.'
   }[$('scenario').value]);
 }
@@ -102,17 +104,14 @@ $('run').onclick=async()=>{
     if(offline){
       $('metrics').href='https://github.com/logeshkalimuthu/parcelguard';
       text('metrics','Source & release tests ↗');
-      const go=new Go();
-      const bytes=await (await fetch('pricing.wasm')).arrayBuffer();
-      const module=await WebAssembly.instantiate(bytes,go.importObject);
-      go.run(module.instance);
-      text('mode','ParcelGuard / Go WebAssembly');
+      rates = await (await fetch('rates.json')).json();
+      text('mode','ParcelGuard / Python rates');
       text('status','Browser demo');
     }else{
       const info=await api('info');
       lab=info.lab;
       $('tab').hidden=!lab;
-      text('mode','ParcelGuard / '+info.release.slice(0,14));
+      text('mode','Python API / '+info.release.slice(0,14));
       text('status','API online');
     }
     $('status').classList.add('ok');
