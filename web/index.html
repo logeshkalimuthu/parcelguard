@@ -1,1 +1,78 @@
-<!doctype html><html lang="en"><title>ParcelGuard</title></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ParcelGuard · Shipping desk</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="box.svg">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><img src="box.svg" alt="">ParcelGuard</div>
+  <nav aria-label="Workspace"><a href="#quote" aria-current="page">Shipping desk</a><a href="#lab" id="tab" hidden>Release lab</a></nav>
+  <div id="status" class="status">Connecting</div>
+</div></header>
+<main class="wrap">
+<section id="quote">
+  <div class="title"><div><span class="eyebrow">DOMESTIC SHIPPING</span><h1>Get a shipping quote</h1></div><span class="tag">INR &nbsp; / &nbsp; kg</span></div>
+  <div class="layout">
+    <form class="panel form" id="rates">
+      <div class="heading"><h2>Parcel details</h2><button class="link" type="reset">Reset</button></div>
+      <div class="pair">
+        <label>From<span class="fixed">Chennai <small>MAA</small></span></label>
+        <label>To<select id="to"><option value="BOM">Mumbai</option><option value="BLR">Bengaluru</option><option value="DEL">New Delhi</option><option value="HYD">Hyderabad</option></select></label>
+      </div>
+      <label>Parcel weight<span class="weight"><input id="weight" type="number" min="0.001" max="30" step="0.001" required value="2" aria-label="Weight in kilograms"><span>kg</span></span></label>
+      <div class="presets" aria-label="Quick weights"><button type="button">0.5 kg</button><button type="button">1 kg</button><button type="button">2 kg</button><button type="button">5 kg</button><button type="button">10 kg</button></div>
+      <fieldset><legend>Delivery speed</legend>
+        <div class="pair">
+        <label class="option"><input type="radio" name="speed" value="standard" checked><span>Standard<small>Ground shipping</small></span></label>
+        <label class="option"><input type="radio" name="speed" value="express"><span>Express<small>Priority shipping</small></span></label>
+        </div>
+      </fieldset>
+      <button class="primary" type="submit">Calculate quote <span>→</span></button>
+    </form>
+    <article class="panel ticket" aria-live="polite">
+      <div class="route">
+        <svg viewBox="0 0 530 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs><pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle r="1.2" cx="1.5" cy="1.5" fill="#78ae99" opacity=".34"/></pattern>
+          <path id="ring" d="M-40 80 Q-28 -38 46 -13 T178 16 T210 112 T126 156 T38 166Z" fill="none" stroke="#528471" stroke-width=".6"/>
+          <g id="hill"><use href="#ring" transform="translate(85 75) scale(0.28) rotate(0) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(0.385) rotate(2) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(0.49) rotate(4) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(0.595) rotate(6) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(0.7) rotate(8) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(0.805) rotate(10) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(0.91) rotate(12) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(1.0150000000000001) rotate(14) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(1.12) rotate(16) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(1.225) rotate(18) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(1.33) rotate(20) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(1.435) rotate(22) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(1.54) rotate(24) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(1.645) rotate(26) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(1.75) rotate(28) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(1.855) rotate(30) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(1.96) rotate(32) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(2.065) rotate(34) translate(-85 -75)"/><use href="#ring" transform="translate(85 75) scale(2.17) rotate(36) translate(-85 -75)"/></g></defs>
+          <rect width="530" height="180" fill="url(#grid)"/>
+          <g opacity=".45"><use href="#hill" transform="translate(-85 65)"/><use href="#hill" transform="translate(412 -79)"/></g>
+          <path d="M92 109Q265 -14 438 109" fill="none" stroke="#c1f685" stroke-width="2" stroke-dasharray="5 5"/>
+          <g fill="#c1f685"><circle cx="92" cy="109" r="5"/><circle cx="438" cy="109" r="5"/>
+          <path d="M242 45l16 -2 -9 -15h6l15 15 11 1q12 3 0 7l-11 1 -15 15h-6l9 -15 -16 -2 -6 5h-3l3 -8 -3 -8h3Z"/></g>
+          <g fill="none" stroke="#c1f685"><circle cx="92" cy="109" r="10"/><circle cx="438" cy="109" r="10"/></g>
+        </svg>
+        <div class="cities"><div>MAA<small>Chennai</small></div><div><span id="code">BOM</span><small id="city">Mumbai</small></div></div>
+      </div>
+      <div class="body">
+        <div class="heading"><div><span class="eyebrow">ESTIMATED TOTAL</span><strong id="total">—</strong></div><div id="eta" class="eta"></div></div>
+        <dl><dt>Base fare</dt><dd id="base">—</dd><dt id="surcharge">Weight charge</dt><dd id="cost">—</dd><dt>Express upgrade</dt><dd id="extra">—</dd><dt>Tax (18%)</dt><dd id="tax">—</dd></dl>
+        <div class="ticketfoot" id="ticketfoot">Demo rates · No booking required</div>
+      </div>
+    </article>
+  </div>
+  <p role="alert" id="error"></p>
+</section>
+<section id="lab" hidden>
+  <div class="title"><div><span class="eyebrow">BLUE-GREEN DELIVERY</span><h1>Release lab</h1></div><span class="tag">LOCAL HTTP</span></div>
+  <div class="layout labgrid">
+    <div class="panel form">
+      <h2>Rehearse a release</h2>
+      <p>Run a candidate against known prices on isolated local servers. Your shipping desk stays online.</p>
+      <label>Candidate scenario<select id="scenario"><option value="heavy">Heavy parcel overcharge</option><option value="clean">Correct prices</option><option value="overcharge">All prices too high</option><option value="slow">Slow responses</option></select></label>
+      <p id="hint"></p>
+      <button class="primary" id="run">Run rehearsal <span>→</span></button>
+    </div>
+    <article class="panel results" aria-live="polite">
+      <div class="verdict"><span class="eyebrow">RELEASE DECISION</span><h2 id="decision">Ready to test</h2><div id="serving">Blue is serving traffic</div></div>
+      <div class="body" id="checks"><h2>What gets checked?</h2><p>Four preview quotes must return the expected price and delivery time within 750 ms. After switching, a fifth quote tests the 30 kg limit.</p></div>
+    </article>
+  </div>
+</section>
+</main>
+<footer class="wrap"><span id="mode">ParcelGuard</span><a href="metrics" id="metrics">Prometheus metrics ↗</a></footer>
+</body></html>
