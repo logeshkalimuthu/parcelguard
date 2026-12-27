@@ -27,7 +27,7 @@ pipeline {
           if (isUnix()) {
             sh 'python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt && .venv/bin/python -m pip check && .venv/bin/python -m unittest -v && .venv/bin/python build_demo.py'
           } else {
-            bat 'uv venv --allow-existing .venv --python 3.14 && uv pip install --python .venv/Scripts/python.exe -r requirements.txt && uv pip check --python .venv/Scripts/python.exe && .venv/Scripts/python.exe -m unittest -v && .venv/Scripts/python.exe build_demo.py'
+            bat 'uv venv --allow-existing .venv --python 3.14 && uv pip install --python .venv/Scripts/python.exe -r requirements.txt && uv pip check --python .venv/Scripts/python.exe && .venv\\Scripts\\python.exe -m unittest -v && .venv\\Scripts\\python.exe build_demo.py'
           }
         }
       }
