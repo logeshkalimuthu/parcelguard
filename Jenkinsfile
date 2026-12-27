@@ -14,6 +14,11 @@ pipeline {
     stage('Checkout') {
       steps {
         git branch: 'main', url: 'https://github.com/logeshkalimuthu/parcelguard.git'
+        script {
+          if (isUnix()) {
+            env.GIT_COMMIT = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+          }
+        }
       }
     }
     stage('Test and verify') {

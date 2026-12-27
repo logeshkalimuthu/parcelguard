@@ -51,6 +51,11 @@ jobs:
       - uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567
         with: {version: v0.77.0}
       - run: trivy image --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 --no-progress parcelguard:ci
+      - name: Scan AWS and rendered Kubernetes resources
+        run: |
+          helm template parcelguard deploy/chart --set monitor=true > /tmp/parcelguard.yaml
+          trivy config --severity HIGH,CRITICAL --exit-code 1 infra
+          trivy config --severity HIGH,CRITICAL --exit-code 1 /tmp/parcelguard.yaml
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376
         with:
           cluster_name: parcelguard

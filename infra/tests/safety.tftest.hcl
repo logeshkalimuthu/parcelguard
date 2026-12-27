@@ -1,7 +1,12 @@
 mock_provider "aws" {}
 variables {
-  operator_cidr = "192.0.2.10/32"
-  budget_email  = "ops@example.org"
+  operator_https_cidrs = ["192.0.2.10/32"]
+  budget_email         = "ops@example.org"
+}
+run "reject_open_egress" {
+  command = plan
+  variables { operator_https_cidrs = ["0.0.0.0/0"] }
+  expect_failures = [var.operator_https_cidrs]
 }
 run "lab_boundaries" {
   command = plan
@@ -10,7 +15,7 @@ run "lab_boundaries" {
     error_message = "The lab must span two zones and cap node count."
   }
   assert {
-    condition     = aws_eks_cluster.lab.vpc_config[0].endpoint_private_access && !contains(aws_eks_cluster.lab.vpc_config[0].public_access_cidrs, "0.0.0.0/0")
+    condition     = aws_eks_cluster.lab.vpc_config[0].endpoint_private_access && !aws_eks_cluster.lab.vpc_config[0].endpoint_public_access && alltrue([for subnet in aws_subnet.workers : !subnet.map_public_ip_on_launch])
     error_message = "API access is too broad."
   }
   assert {
@@ -22,8 +27,8 @@ run "lab_boundaries" {
     error_message = "IMDSv2 and the budget are required."
   }
 }
-run "reject_open_endpoint" {
+run "reject_invalid_budget_contact" {
   command = plan
-  variables { operator_cidr = "0.0.0.0/0" }
-  expect_failures = [var.operator_cidr]
+  variables { budget_email = "invalid" }
+  expect_failures = [var.budget_email]
 }

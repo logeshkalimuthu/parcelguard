@@ -1,9 +1,11 @@
-variable "operator_cidr" {
-  type        = string
-  description = "Operator IPv4 address with /32 prefix for the Kubernetes API"
+variable "operator_https_cidrs" {
+  type        = set(string)
+  description = "Approved external IPv4 prefixes for operator HTTPS, e.g. a controlled egress proxy."
   validation {
-    condition     = can(cidrnetmask(var.operator_cidr)) && endswith(var.operator_cidr, "/32")
-    error_message = "A single trusted IPv4 /32 is required."
+    condition = length(var.operator_https_cidrs) > 0 && alltrue([
+      for cidr in var.operator_https_cidrs : can(cidrnetmask(cidr)) && try(tonumber(split("/", cidr)[1]) >= 16, false)
+    ])
+    error_message = "Supply explicit IPv4 /16 or narrower destinations for operator HTTPS."
   }
 }
 variable "budget_email" {
@@ -50,19 +52,43 @@ resource "aws_internet_gateway" "egress" {
   vpc_id = aws_vpc.lab.id
 }
 resource "aws_subnet" "workers" {
-  count             = 2
-  vpc_id            = aws_vpc.lab.id
-  cidr_block        = cidrsubnet(aws_vpc.lab.cidr_block, 4, count.index)
-  availability_zone = local.zones[count.index]
-  # Lab uses direct egress to avoid NAT gateway charges. No inbound SSH.
-  map_public_ip_on_launch = true
+  count                   = 2
+  vpc_id                  = aws_vpc.lab.id
+  cidr_block              = cidrsubnet(aws_vpc.lab.cidr_block, 4, count.index)
+  availability_zone       = local.zones[count.index]
+  map_public_ip_on_launch = false
   tags                    = { Name = "parcelguard-${count.index}" }
 }
-resource "aws_route_table" "lab" {
+resource "aws_subnet" "egress" {
+  vpc_id                  = aws_vpc.lab.id
+  cidr_block              = "10.62.240.0/24"
+  availability_zone       = local.zones[0]
+  map_public_ip_on_launch = false
+}
+resource "aws_eip" "egress" {
+  domain     = "vpc"
+  depends_on = [aws_internet_gateway.egress]
+}
+resource "aws_nat_gateway" "egress" {
+  subnet_id     = aws_subnet.egress.id
+  allocation_id = aws_eip.egress.id
+}
+resource "aws_route_table" "public" {
   vpc_id = aws_vpc.lab.id
   route {
     cidr_block = "0.0.0.0/0"
     gateway_id = aws_internet_gateway.egress.id
+  }
+}
+resource "aws_route_table_association" "public" {
+  subnet_id      = aws_subnet.egress.id
+  route_table_id = aws_route_table.public.id
+}
+resource "aws_route_table" "lab" {
+  vpc_id = aws_vpc.lab.id
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.egress.id
   }
 }
 resource "aws_route_table_association" "worker" {
@@ -75,6 +101,32 @@ resource "aws_security_group" "control" {
   description = "Additional API group with no external ingress. EKS manages cluster-internal access."
   vpc_id      = aws_vpc.lab.id
 }
+resource "aws_security_group" "operator" {
+  name_prefix = "parcelguard-operator-"
+  description = "Dedicated CloudShell VPC environment. No inbound connections."
+  vpc_id      = aws_vpc.lab.id
+  egress {
+    description = "HTTPS to the private EKS API, AWS services and chart repositories"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = concat([aws_vpc.lab.cidr_block], tolist(var.operator_https_cidrs))
+  }
+}
+resource "aws_vpc_security_group_ingress_rule" "operator" {
+  description                  = "Only the VPC operator environment can administer this API"
+  security_group_id            = aws_security_group.control.id
+  referenced_security_group_id = aws_security_group.operator.id
+  from_port                    = 443
+  to_port                      = 443
+  ip_protocol                  = "tcp"
+}
+resource "aws_kms_key" "secrets" {
+  depends_on              = [aws_budgets_budget.lab]
+  description             = "ParcelGuard EKS secrets encryption"
+  deletion_window_in_days = 14
+  enable_key_rotation     = true
+}
 resource "aws_cloudwatch_log_group" "control" {
   depends_on        = [aws_budgets_budget.lab]
   name              = "/aws/eks/parcelguard/cluster"
@@ -84,7 +136,11 @@ resource "aws_eks_cluster" "lab" {
   name                      = local.name
   version                   = "1.35"
   role_arn                  = aws_iam_role.service["cluster"].arn
-  enabled_cluster_log_types = ["api", "audit", "authenticator"]
+  enabled_cluster_log_types = ["api", "audit", "authenticator", "scheduler", "controllerManager"]
+  encryption_config {
+    provider { key_arn = aws_kms_key.secrets.arn }
+    resources = ["secrets"]
+  }
   access_config {
     authentication_mode                         = "API"
     bootstrap_cluster_creator_admin_permissions = true
@@ -96,8 +152,7 @@ resource "aws_eks_cluster" "lab" {
     subnet_ids              = aws_subnet.workers[*].id
     security_group_ids      = [aws_security_group.control.id]
     endpoint_private_access = true
-    endpoint_public_access  = true
-    public_access_cidrs     = [var.operator_cidr]
+    endpoint_public_access  = false
   }
   depends_on = [aws_iam_role_policy_attachment.services, aws_cloudwatch_log_group.control, aws_route_table_association.worker]
 }
@@ -156,3 +211,6 @@ resource "aws_ecr_repository" "api" {
 output "repository_url" { value = aws_ecr_repository.api.repository_url }
 output "cluster" { value = aws_eks_cluster.lab.name }
 output "release_policy" { value = aws_iam_policy.release.arn }
+output "operator_access" {
+  value = { vpc = aws_vpc.lab.id, subnet = aws_subnet.workers[0].id, security_group = aws_security_group.operator.id }
+}

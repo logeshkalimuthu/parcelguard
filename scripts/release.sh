@@ -18,6 +18,9 @@ digest=$(aws ecr describe-images --repository-name parcelguard --image-ids image
 [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
 candidate="$ECR_REPOSITORY@$digest"
 # Hold the verifier at the last reviewed release unless explicitly bootstrapping.
+if [[ -f deploy/chart/eks.yaml ]]; then
+  : "${APPROVED_VERIFIER:?Set a reviewed verifier digest independently of the candidate}"
+fi
 verifier="${APPROVED_VERIFIER:-$candidate}"
 [[ "$verifier" == "$ECR_REPOSITORY@"* && "${verifier#*@}" =~ ^sha256:[0-9a-f]{64}$ ]]
 printf 'image: "%s"\nverifier: "%s"\nrevision: "%s"\nmonitor: true\n' "$candidate" "$verifier" "$GIT_COMMIT" > release.yaml
