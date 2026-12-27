@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 658" width="1180" height="658" font-family="Segoe UI, Arial, sans-serif">
+<title>ParcelGuard delivery architecture</title>
+<defs>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#528471"/></marker>
+<marker id="back" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#a24b23"/></marker>
+</defs>
+<rect width="1180" height="658" rx="18" fill="#f4f7f3"/>
+<text x="32" y="38" fill="#267157" font-size="13" font-weight="bold" letter-spacing="2">01   /   BUILD AND REVIEW</text>
+<g transform="translate(32 58)">
+<rect width="202" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="101" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Source</text>
+<text x="101" y="54" text-anchor="middle" font-size="14" fill="#49665e">Go + Helm + Terraform</text></g>
+<g transform="translate(282 58)">
+<rect width="240" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="120" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">CI and security</text>
+<text x="120" y="54" text-anchor="middle" font-size="14" fill="#49665e">Actions or Jenkins · Trivy</text></g>
+<g transform="translate(570 58)">
+<rect width="250" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="125" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Release artifact</text>
+<text x="125" y="54" text-anchor="middle" font-size="14" fill="#49665e">kind image or ECR digest</text></g>
+<g transform="translate(868 58)">
+<rect width="280" height="74" rx="13" fill="#123f36" stroke="#123f36"/>
+<text x="140" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">GitHub</text>
+<text x="140" y="54" text-anchor="middle" font-size="14" fill="#c1f685">Reviewed deployment values</text></g>
+<path d="M234 95H280" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/><path d="M522 95H568" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/><path d="M820 95H866" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/>
+<rect x="16" y="170" width="1148" height="317" rx="16" fill="#e5efe7"/>
+<text x="32" y="204" fill="#267157" font-size="13" font-weight="bold" letter-spacing="2">02   /   KUBERNETES     ·     KIND IN CI     /     TERRAFORM EKS PROFILE</text>
+<g transform="translate(868 230)">
+<rect width="280" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="140" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Argo CD</text>
+<text x="140" y="54" text-anchor="middle" font-size="14" fill="#49665e">Reconcile the Helm chart</text></g>
+<path d="M1008 132V228" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/>
+<g transform="translate(570 230)">
+<rect width="250" height="74" rx="13" fill="#123f36" stroke="#123f36"/>
+<text x="125" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">Argo Rollouts</text>
+<text x="125" y="54" text-anchor="middle" font-size="14" fill="#c1f685">Blue-green service selectors</text></g>
+<path d="M868 267H822" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/>
+<g transform="translate(282 230)">
+<rect width="240" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="120" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Active service</text>
+<text x="120" y="54" text-anchor="middle" font-size="14" fill="#49665e">Stable quote replicas</text></g>
+<g transform="translate(32 230)">
+<rect width="202" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="101" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Client</text>
+<text x="101" y="54" text-anchor="middle" font-size="14" fill="#49665e">Browser or load job</text></g>
+<path d="M234 267H280" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/>
+<path d="M570 267H524" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/>
+<g transform="translate(570 380)">
+<rect width="250" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="125" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Preview service</text>
+<text x="125" y="54" text-anchor="middle" font-size="14" fill="#49665e">Candidate quote replicas</text></g>
+<path d="M695 304V378" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/>
+<g transform="translate(282 380)">
+<rect width="240" height="74" rx="13" fill="#123f36" stroke="#123f36"/>
+<text x="120" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">Verifier Job</text>
+<text x="120" y="54" text-anchor="middle" font-size="14" fill="#c1f685">Price · days · revision · 750 ms</text></g>
+<path d="M522 418H568" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/><path d="M402 380V306" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/>
+<g transform="translate(868 380)">
+<rect width="280" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="140" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Metrics Server + HPA</text>
+<text x="140" y="54" text-anchor="middle" font-size="14" fill="#49665e">CPU target 65% · 2–6 replicas</text></g>
+<path d="M868 416H850V286H822" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/>
+<path d="M476 380V333H612V306" fill="none" stroke="#a24b23" stroke-width="2.2" marker-end="url(#back)"/>
+<text x="486" y="352" font-size="13" font-weight="bold" fill="#94431f">Abort on failure</text>
+<g transform="translate(32 380)">
+<rect width="202" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="101" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Pod protections</text>
+<text x="101" y="54" text-anchor="middle" font-size="14" fill="#49665e">PDB · probes · isolation</text></g>
+<text x="32" y="528" fill="#267157" font-size="13" font-weight="bold" letter-spacing="2">03   /   TELEMETRY</text>
+<g transform="translate(32 549)">
+<rect width="276" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="138" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Prometheus</text>
+<text x="138" y="54" text-anchor="middle" font-size="14" fill="#49665e">Metrics and alert rules</text></g>
+<g transform="translate(354 549)">
+<rect width="230" height="74" rx="13" fill="#123f36" stroke="#123f36"/>
+<text x="115" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">Grafana</text>
+<text x="115" y="54" text-anchor="middle" font-size="14" fill="#c1f685">Service dashboard</text></g>
+<g transform="translate(630 549)">
+<rect width="218" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="109" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Loki</text>
+<text x="109" y="54" text-anchor="middle" font-size="14" fill="#49665e">Searchable JSON logs</text></g>
+<g transform="translate(894 549)">
+<rect width="254" height="74" rx="13" fill="#ffffff" stroke="#d0ded7"/>
+<text x="127" y="31" text-anchor="middle" font-size="18" font-weight="700" fill="#143d34">Grafana Alloy</text>
+<text x="127" y="54" text-anchor="middle" font-size="14" fill="#49665e">Shipping pod logs only</text></g>
+<path d="M308 586H352" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/><path d="M630 586H586" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/><path d="M894 586H850" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/>
+<path d="M320 487V506H170V547" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/><path d="M1065 487V547" fill="none" stroke="#528471" stroke-width="2.2" marker-end="url(#arr)"/>
+</svg>
